@@ -1,0 +1,127 @@
+{
+  "name": "remote-openapi-preview",
+  "displayName": "Remote OpenAPI Preview",
+  "description": "Load local or remote OpenAPI 3.0/3.1 definitions, browse endpoints, configure servers & auth, and execute requests.",
+  "version": "0.1.0",
+  "publisher": "local",
+  "license": "GPL-3.0",
+  "icon": "resources/icon.png",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Rolando-s-Solutions/remoteOpenapiPreview.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Rolando-s-Solutions/remoteOpenapiPreview/issues"
+  },
+  "homepage": "https://github.com/Rolando-s-Solutions/remoteOpenapiPreview#readme",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onView:openapiExplorer"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "openapi-preview",
+          "title": "OpenAPI Preview",
+          "icon": "$(globe)"
+        }
+      ]
+    },
+    "views": {
+      "openapi-preview": [
+        {
+          "id": "openapiExplorer",
+          "name": "Endpoints",
+          "type": "webview"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "remoteOpenapiPreview.loadUrl",
+        "title": "OpenAPI: Load from URL",
+        "icon": "$(cloud-download)"
+      },
+      {
+        "command": "remoteOpenapiPreview.loadFile",
+        "title": "OpenAPI: Load from Local File",
+        "icon": "$(folder-opened)"
+      },
+      {
+        "command": "remoteOpenapiPreview.selectServer",
+        "title": "OpenAPI: Select Server",
+        "icon": "$(server)"
+      },
+      {
+        "command": "remoteOpenapiPreview.configureAuth",
+        "title": "OpenAPI: Configure Authentication",
+        "icon": "$(key)"
+      },
+      {
+        "command": "remoteOpenapiPreview.refresh",
+        "title": "OpenAPI: Refresh Spec",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "remoteOpenapiPreview.search",
+        "title": "OpenAPI: Search Endpoints",
+        "icon": "$(search)"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "remoteOpenapiPreview.search",
+          "when": "view == openapiExplorer",
+          "group": "navigation"
+        },
+        {
+          "command": "remoteOpenapiPreview.loadUrl",
+          "when": "view == openapiExplorer",
+          "group": "navigation"
+        },
+        {
+          "command": "remoteOpenapiPreview.loadFile",
+          "when": "view == openapiExplorer",
+          "group": "navigation"
+        },
+        {
+          "command": "remoteOpenapiPreview.selectServer",
+          "when": "view == openapiExplorer",
+          "group": "navigation"
+        },
+        {
+          "command": "remoteOpenapiPreview.configureAuth",
+          "when": "view == openapiExplorer",
+          "group": "navigation"
+        },
+        {
+          "command": "remoteOpenapiPreview.refresh",
+          "when": "view == openapiExplorer",
+          "group": "navigation"
+        }
+      ]
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "@types/vscode": "^1.85.0",
+    "typescript": "^5.3.3"
+  },
+  "dependencies": {
+    "js-yaml": "^4.1.0",
+    "@types/js-yaml": "^4.0.9"
+  }
+}
