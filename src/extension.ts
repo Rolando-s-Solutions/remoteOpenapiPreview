@@ -7,6 +7,9 @@ import { AuthConfig, EndpointItem, OpenApiSpec, SpecSource } from './types';
 const AUTH_SECRET_KEY = 'remoteOpenapiPreview.authConfig';
 
 export function activate(context: vscode.ExtensionContext): void {
+  const outputChannel = vscode.window.createOutputChannel('Remote OpenAPI Explorer');
+  context.subscriptions.push(outputChannel);
+
   let currentSource: SpecSource | undefined;
   let currentSpec: OpenApiSpec | undefined;
   let currentServer: string | undefined;
@@ -223,6 +226,7 @@ export function activate(context: vscode.ExtensionContext): void {
         getAuth,
         onSelectServer: selectServer,
         onConfigureAuth: configureAuth,
+        outputChannel,
       });
     })
   );

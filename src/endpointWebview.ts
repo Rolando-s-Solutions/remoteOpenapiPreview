@@ -9,6 +9,7 @@ export interface WebviewContext {
   getAuth: () => Promise<AuthConfig>;
   onSelectServer: () => Promise<void>;
   onConfigureAuth: () => Promise<void>;
+  outputChannel: vscode.OutputChannel;
 }
 
 export function openEndpointWebview(ctx: WebviewContext): void {
@@ -92,7 +93,8 @@ export function openEndpointWebview(ctx: WebviewContext): void {
         ctx.endpoint,
         message.params || {},
         message.body || '',
-        auth
+        auth,
+        ctx.outputChannel
       );
       panel.webview.postMessage({ type: 'response', result });
     }
@@ -118,12 +120,47 @@ function getDefaultRequestBody(spec: OpenApiSpec, endpoint: EndpointItem): strin
   return '';
 }
 
+function maskSensitiveHeaders(
+  headers: Record<string, string>,
+  auth: AuthConfig
+): Record<string, string> {
+  const masked: Record<string, string> = {};
+  for (const [k, v] of Object.entries(headers)) {
+    const lower = k.toLowerCase();
+    if (lower === 'authorization') {
+      const parts = v.split(' ');
+      masked[k] = parts.length > 1 ? `${parts[0]} ****` : '****';
+    } else if (auth.type === 'apiKey' && auth.in === 'header' && lower === auth.keyName.toLowerCase()) {
+      masked[k] = '****';
+    } else {
+      masked[k] = v;
+    }
+  }
+  return masked;
+}
+
+function maskUrl(fullUrl: string, auth: AuthConfig): string {
+  if (auth.type === 'apiKey' && auth.in === 'query' && auth.keyName) {
+    try {
+      const u = new URL(fullUrl);
+      if (u.searchParams.has(auth.keyName)) {
+        u.searchParams.set(auth.keyName, '****');
+      }
+      return u.toString();
+    } catch {
+      return fullUrl;
+    }
+  }
+  return fullUrl;
+}
+
 async function executeHttpRequest(
   serverUrl: string,
   endpoint: EndpointItem,
   params: Record<string, string>,
   bodyText: string,
-  auth: AuthConfig
+  auth: AuthConfig,
+  outputChannel: vscode.OutputChannel
 ): Promise<{
   status: number;
   statusText: string;
@@ -175,6 +212,14 @@ async function executeHttpRequest(
   }
 
   const start = Date.now();
+  const safeUrl = maskUrl(fullUrl, auth);
+  const safeHeaders = maskSensitiveHeaders(headers, auth);
+  outputChannel.appendLine(`[${new Date().toISOString()}] --> ${method} ${safeUrl}`);
+  outputChannel.appendLine(`Request Headers: ${JSON.stringify(safeHeaders)}`);
+  if (hasBody) {
+    outputChannel.appendLine(`Request Body:\n${bodyText}`);
+  }
+
   try {
     const response = await fetch(fullUrl, {
       method,
@@ -195,6 +240,13 @@ async function executeHttpRequest(
       resHeaders[key] = value;
     });
 
+    outputChannel.appendLine(`[${new Date().toISOString()}] <-- ${response.status} ${response.statusText} (${durationMs} ms)`);
+    outputChannel.appendLine(`Response Headers: ${JSON.stringify(resHeaders)}`);
+    if (formattedBody) {
+      outputChannel.appendLine(`Response Body:\n${formattedBody}`);
+    }
+    outputChannel.appendLine('---');
+
     return {
       status: response.status,
       statusText: response.statusText,
@@ -203,12 +255,15 @@ async function executeHttpRequest(
       body: formattedBody,
     };
   } catch (err) {
+    const errMsg = err instanceof Error ? err.message : String(err);
+    outputChannel.appendLine(`[${new Date().toISOString()}] <-- Network Error (${Date.now() - start} ms): ${errMsg}`);
+    outputChannel.appendLine('---');
     return {
       status: 0,
       statusText: 'Network Error',
       durationMs: Date.now() - start,
       headers: {},
-      body: err instanceof Error ? err.message : String(err),
+      body: errMsg,
     };
   }
 }
