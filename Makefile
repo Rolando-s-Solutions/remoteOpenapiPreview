@@ -13,4 +13,4 @@ clean:
 	rm -rf dist *.vsix
 
 package: compile
-	npx @vscode/vsce package --allow-missing-repository
+	npx @vscode/vsce package
