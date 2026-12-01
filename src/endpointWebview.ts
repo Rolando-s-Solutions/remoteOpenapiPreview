@@ -45,6 +45,34 @@ export function openEndpointWebview(ctx: WebviewContext): void {
       return;
     }
 
+    if (message.type === 'askCopilot') {
+      const server = ctx.getServer() || '(not set)';
+      const params = message.params && Object.keys(message.params).length
+        ? JSON.stringify(message.params, null, 2)
+        : 'none';
+      const body = message.body?.trim() ? message.body : 'none';
+      const responsePart = message.lastResponse
+        ? `\n\nLast Response:\n\`\`\`\n${message.lastResponse}\n\`\`\``
+        : '';
+
+      const query = [
+        `Help me with this OpenAPI request:`,
+        `- Endpoint: ${ctx.endpoint.method.toUpperCase()} ${ctx.endpoint.path}`,
+        `- Server: ${server}`,
+        `- Parameters: ${params}`,
+        `- Request Body:\n\`\`\`json\n${body}\n\`\`\`${responsePart}`,
+      ].join('\n');
+
+      try {
+        await vscode.commands.executeCommand('workbench.action.chat.open', { query });
+      } catch {
+        vscode.window.showWarningMessage(
+          'Could not open Copilot Chat. Make sure GitHub Copilot Chat is installed and enabled.'
+        );
+      }
+      return;
+    }
+
     if (message.type === 'sendRequest') {
       const server = ctx.getServer();
       if (!server) {
@@ -335,8 +363,9 @@ function getWebviewHtml(
       : ''
   }
 
-  <div class="section">
+  <div class="section" style="display:flex; gap:8px;">
     <button id="btnSend">Send Request</button>
+    <button id="btnCopilot" class="secondary">Ask Copilot</button>
   </div>
 
   <div class="section" id="responseSection" style="display:none;">
@@ -365,6 +394,25 @@ function getWebviewHtml(
         type: 'sendRequest',
         params,
         body: bodyEl ? bodyEl.value : ''
+      });
+    });
+
+    document.getElementById('btnCopilot').addEventListener('click', () => {
+      const params = {};
+      document.querySelectorAll('input[data-param]').forEach((el) => {
+        if (el.value) params[el.dataset.param] = el.value;
+      });
+      const bodyEl = document.getElementById('bodyInput');
+      const resBody = document.getElementById('responseBody');
+      const resMeta = document.getElementById('responseMeta');
+      const lastResponse = resBody && resBody.textContent
+        ? (resMeta ? resMeta.textContent + '\\n' : '') + resBody.textContent
+        : '';
+      vscode.postMessage({
+        type: 'askCopilot',
+        params,
+        body: bodyEl ? bodyEl.value : '',
+        lastResponse
       });
     });
 
