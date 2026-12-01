@@ -64,7 +64,10 @@ export function openEndpointWebview(ctx: WebviewContext): void {
       ].join('\n');
 
       try {
-        await vscode.commands.executeCommand('workbench.action.chat.open', { query });
+        await vscode.commands.executeCommand('workbench.action.chat.open', {
+          query,
+          isPartialQuery: true,
+        });
       } catch {
         vscode.window.showWarningMessage(
           'Could not open Copilot Chat. Make sure GitHub Copilot Chat is installed and enabled.'
