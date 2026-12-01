@@ -2,7 +2,7 @@
   "name": "remote-openapi-explorer",
   "displayName": "Remote OpenAPI Explorer",
   "description": "Load local or remote OpenAPI 3.0/3.1 definitions, browse endpoints, configure servers & auth, and execute requests.",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "publisher": "rolando-s-solutions",
   "license": "GPL-3.0",
   "icon": "resources/icon.png",
@@ -108,7 +108,54 @@
           "group": "navigation"
         }
       ]
-    }
+    },
+    "languageModelTools": [
+      {
+        "name": "remoteOpenapiExplorer_listEndpoints",
+        "displayName": "List OpenAPI Endpoints",
+        "modelDescription": "List or search endpoints from the loaded OpenAPI specification (or load one from a URL).",
+        "canBeReferencedInPrompt": true,
+        "toolReferenceName": "openapiEndpoints",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "url": {
+              "type": "string",
+              "description": "Optional OpenAPI spec URL to load first."
+            },
+            "query": {
+              "type": "string",
+              "description": "Optional search filter for method, path, summary, or tag."
+            }
+          }
+        }
+      },
+      {
+        "name": "remoteOpenapiExplorer_executeRequest",
+        "displayName": "Execute OpenAPI Request",
+        "modelDescription": "Execute an HTTP request against the currently configured OpenAPI server and authentication.",
+        "canBeReferencedInPrompt": true,
+        "toolReferenceName": "openapiRequest",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "method": {
+              "type": "string",
+              "description": "HTTP method (GET, POST, PUT, PATCH, DELETE)."
+            },
+            "path": {
+              "type": "string",
+              "description": "Endpoint path (e.g. /pets/{petId})."
+            },
+            "body": {
+              "type": "string",
+              "description": "Optional JSON request body."
+            }
+          },
+          "required": ["method", "path"]
+        }
+      }
+    ]
   },
   "scripts": {
     "vscode:prepublish": "npm run compile",

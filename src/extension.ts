@@ -226,6 +226,70 @@ export function activate(context: vscode.ExtensionContext): void {
       });
     })
   );
+
+  // Register Language Model Tools for VS Code AI Agent / Copilot Chat
+  const lm = (vscode as unknown as { lm?: { registerTool?: (name: string, tool: unknown) => vscode.Disposable } }).lm;
+  if (lm && typeof lm.registerTool === 'function') {
+    context.subscriptions.push(
+      lm.registerTool('remoteOpenapiExplorer_listEndpoints', {
+        async invoke(options: { input?: { url?: string; query?: string } }) {
+          const url = options.input?.url;
+          if (url) {
+            await loadSpecFromSource({ kind: 'url', location: url });
+          }
+          if (!currentSpec) {
+            return { content: [{ value: 'No OpenAPI spec is currently loaded.' }] };
+          }
+          const q = (options.input?.query || '').trim().toLowerCase();
+          const eps = extractEndpoints(currentSpec).filter((ep) => {
+            if (!q) {
+              return true;
+            }
+            return `${ep.method} ${ep.path} ${ep.summary || ''} ${ep.tags.join(' ')}`.toLowerCase().includes(q);
+          });
+          const summary = eps.map((e) => `${e.method.toUpperCase()} ${e.path}${e.summary ? ` - ${e.summary}` : ''}`).join('\n');
+          return { content: [{ value: summary || 'No matching endpoints found.' }] };
+        },
+      }),
+      lm.registerTool('remoteOpenapiExplorer_executeRequest', {
+        async invoke(options: { input: { method: string; path: string; body?: string } }) {
+          if (!currentServer) {
+            return { content: [{ value: 'No server URL is configured in Remote OpenAPI Explorer.' }] };
+          }
+          const auth = await getAuth();
+          const headers: Record<string, string> = {};
+          const queryParams = new URLSearchParams();
+          if (auth.type === 'bearer' && auth.token) {
+            headers['Authorization'] = `Bearer ${auth.token}`;
+          } else if (auth.type === 'basic' && auth.username) {
+            headers['Authorization'] = `Basic ${Buffer.from(`${auth.username}:${auth.password}`).toString('base64')}`;
+          } else if (auth.type === 'apiKey' && auth.keyName && auth.keyValue) {
+            if (auth.in === 'header') {
+              headers[auth.keyName] = auth.keyValue;
+            } else {
+              queryParams.set(auth.keyName, auth.keyValue);
+            }
+          }
+          const base = currentServer.replace(/\/+$/, '');
+          const reqPath = options.input.path.startsWith('/') ? options.input.path : `/${options.input.path}`;
+          const qs = queryParams.toString();
+          const fullUrl = `${base}${reqPath}${qs ? `?${qs}` : ''}`;
+          const method = options.input.method.toUpperCase();
+          const hasBody = !['GET', 'HEAD'].includes(method) && Boolean(options.input.body);
+          if (hasBody) {
+            headers['Content-Type'] = 'application/json';
+          }
+          const res = await fetch(fullUrl, {
+            method,
+            headers,
+            body: hasBody ? options.input.body : undefined,
+          });
+          const text = await res.text();
+          return { content: [{ value: `Status: ${res.status} ${res.statusText}\n\n${text}` }] };
+        },
+      })
+    );
+  }
 }
 
 export function deactivate(): void {}
