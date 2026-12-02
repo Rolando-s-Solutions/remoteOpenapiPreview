@@ -12,7 +12,15 @@ export interface WebviewContext {
   outputChannel: vscode.OutputChannel;
 }
 
+const openPanels = new Map<string, vscode.WebviewPanel>();
+
 export function openEndpointWebview(ctx: WebviewContext): void {
+  const existing = openPanels.get(ctx.endpoint.id);
+  if (existing) {
+    existing.reveal(vscode.ViewColumn.One);
+    return;
+  }
+
   const panel = vscode.window.createWebviewPanel(
     'openapiEndpoint',
     `${ctx.endpoint.method.toUpperCase()} ${ctx.endpoint.path}`,
@@ -22,6 +30,11 @@ export function openEndpointWebview(ctx: WebviewContext): void {
       retainContextWhenHidden: true,
     }
   );
+
+  openPanels.set(ctx.endpoint.id, panel);
+  panel.onDidDispose(() => {
+    openPanels.delete(ctx.endpoint.id);
+  });
 
   const defaultBody = getDefaultRequestBody(ctx.spec, ctx.endpoint);
 
